@@ -13,7 +13,7 @@ built-in source inspector.
 [![Latest release](https://img.shields.io/github/v/release/ASCTeam-prog/reposcape?style=for-the-badge&logo=github&color=ff2bd6)](https://github.com/ASCTeam-prog/reposcape/releases)
 [![GitHub stars](https://img.shields.io/github/stars/ASCTeam-prog/reposcape?style=for-the-badge&logo=github&color=00f0ff)](https://github.com/ASCTeam-prog/reposcape/stargazers)
 
-[![RepoScape 3D code city preview](docs/preview.png)](docs/demo.html)
+[![RepoScape 3D code city preview](docs/demo.png)](https://github.io)
 
 </div>
 
