@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reposcape"
+version = "0.1.0"
+description = "Turn any repository into an interactive neon 3D code city."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "ASCTeam-prog" }]
+keywords = [
+    "3d",
+    "code-city",
+    "github",
+    "plotly",
+    "repository",
+    "visualization",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: User Interfaces",
+    "Topic :: Software Development :: Visualization",
+]
+dependencies = [
+    "plotly>=5.18,<7",
+    "requests>=2.31,<3",
+    "rich>=13.7,<15",
+]
+
+[project.urls]
+Homepage = "https://github.com/ASCTeam-prog/reposcape"
+Repository = "https://github.com/ASCTeam-prog/reposcape"
+Issues = "https://github.com/ASCTeam-prog/reposcape/issues"
+Releases = "https://github.com/ASCTeam-prog/reposcape/releases"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<10",
+]
+
+[project.scripts]
+reposcape = "reposcape.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

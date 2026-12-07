@@ -1,0 +1,132 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: reposcape-linux-amd64
+            universal: false
+          - os: windows-latest
+            asset: reposcape-windows-amd64.exe
+            universal: false
+          - os: macos-15-intel
+            asset: reposcape-macos-universal
+            universal: true
+    env:
+      ASSET: ${{ matrix.asset }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: matrix.universal == false
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up universal2 Python for macOS
+        if: matrix.universal == true
+        shell: bash
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/python.pkg" \
+            https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+          /usr/local/bin/python3.12 -m venv .build-venv
+          echo "$PWD/.build-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          if [ "${{ matrix.universal }}" = "true" ]; then
+            CHARSET_NORMALIZER_USE_MYPYC=0 python -m pip install \
+              --no-binary charset-normalizer "charset-normalizer<4"
+          fi
+          python -m pip install . "pyinstaller>=6.9,<7"
+          python -m pip check
+
+      - name: Build standalone executable
+        shell: bash
+        run: |
+          extra=()
+          if [ "${{ matrix.universal }}" = "true" ]; then
+            extra+=(--target-arch universal2)
+          fi
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --onefile \
+            --collect-all plotly \
+            --name "${ASSET%.exe}" \
+            --distpath dist \
+            "${extra[@]}" \
+            packaging/reposcape_entry.py
+
+      - name: Verify binary architecture
+        if: matrix.universal == true
+        shell: bash
+        run: |
+          archs="$(lipo -archs "dist/$ASSET")"
+          echo "Architectures: $archs"
+          [[ "$archs" == *"x86_64"* && "$archs" == *"arm64"* ]]
+
+      - name: Smoke-test executable
+        shell: bash
+        run: |
+          "dist/$ASSET" --version
+          mkdir -p smoke/src
+          printf "print('hello from RepoScape')\n" > smoke/src/app.py
+          "dist/$ASSET" smoke -o smoke/city.html --self-contained --quiet
+          test -s smoke/city.html
+          grep -q "reposcape-data" smoke/city.html
+
+      - name: Upload release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Inspect release assets
+        run: ls -lh release
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: RepoScape ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: release/*
